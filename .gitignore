@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+node_modules/
+frontend/dist/
+ml/dataset/*
+!ml/dataset/.gitkeep
+ml/saved_model/*
+!ml/saved_model/.gitkeep
+!ml/saved_model/mask_classifier.keras
+!ml/saved_model/face_detection_yunet_2023mar.onnx
+!ml/saved_model/THIRD_PARTY_NOTICES.txt
+!ml/saved_model/YUNET_LICENSE.txt

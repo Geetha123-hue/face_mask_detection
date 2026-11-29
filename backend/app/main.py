@@ -1,0 +1,64 @@
+import logging
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
+
+from .services.detection import DetectionService, ModelUnavailableError
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+logger = logging.getLogger(__name__)
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+detection_service: DetectionService | None = None
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    global detection_service
+    detection_service = DetectionService()
+    yield
+
+
+app = FastAPI(title="MaskWatch Live Detection API", version="0.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(","),
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health() -> dict[str, bool | str]:
+    ready = detection_service is not None and detection_service.model_ready
+    return {"status": "ok", "model_ready": ready}
+
+
+@app.post("/api/detections/frame")
+async def analyze_frame(file: UploadFile = File(...)) -> dict:
+    if file.content_type and not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=415, detail="Upload a JPEG or PNG camera frame.")
+    image_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="The uploaded frame is empty.")
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Frame exceeds the 10 MB upload limit.")
+    if detection_service is None:
+        raise HTTPException(status_code=503, detail="Detection service is not initialized.")
+    try:
+        return await run_in_threadpool(detection_service.analyze, image_bytes)
+    except ModelUnavailableError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except Exception as error:
+        logger.exception("Unexpected error while analyzing webcam frame")
+        raise HTTPException(status_code=500, detail="Frame analysis failed.") from error
