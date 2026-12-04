@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { NavLink, useLocation } from "react-router-dom";
+import ImageDetection from "./pages/ImageDetection.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const FRAME_INTERVAL_MS = 700;
@@ -24,6 +26,7 @@ function getErrorMessage(error) {
 }
 
 function App() {
+  const location = useLocation();
   const videoRef = useRef(null);
   const overlayRef = useRef(null);
   const streamRef = useRef(null);
@@ -108,6 +111,10 @@ function App() {
     if (videoRef.current) videoRef.current.srcObject = null;
     setCameraActive(false);
   }, []);
+
+  useEffect(() => {
+    if (location.pathname === "/image") stopCamera();
+  }, [location.pathname, stopCamera]);
 
   useEffect(() => () => stopCamera(), [stopCamera]);
 
@@ -195,12 +202,30 @@ function App() {
           <span className="brand-mark" aria-hidden="true">M</span>
           <span>mask<span className="brand-accent">watch</span></span>
         </a>
+        <nav className="main-nav" aria-label="Detection pages">
+          <NavLink
+            className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
+            to="/"
+            end
+          >
+            Live camera
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
+            to="/image"
+          >
+            Image upload
+          </NavLink>
+        </nav>
         <div className={`service-pill ${serviceStatus}`}>
           <span className="status-dot" />
           {statusText}
         </div>
       </header>
 
+      {location.pathname === "/image" ? (
+        <ImageDetection />
+      ) : (
       <section className="page-content">
         <div className="intro">
           <div>
@@ -366,6 +391,7 @@ function App() {
           <span aria-hidden="true">●</span> Camera frames are processed for detection and are not stored.
         </p>
       </section>
+      )}
     </main>
   );
 }

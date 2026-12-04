@@ -1,6 +1,7 @@
 import logging
 import os
 import threading
+import base64
 from pathlib import Path
 from typing import Any
 
@@ -161,3 +162,57 @@ class DetectionService:
             "image_width": image_width,
             "image_height": image_height,
         }
+
+    @staticmethod
+    def annotate(image_bytes: bytes, result: dict[str, Any]) -> str:
+        encoded = np.frombuffer(image_bytes, dtype=np.uint8)
+        image = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
+        if image is None:
+            raise ValueError("The uploaded image is not a valid image.")
+
+        colors = {
+            "MASK": (45, 154, 83),
+            "NO MASK": (76, 76, 232),
+            "INCORRECT MASK": (31, 148, 237),
+        }
+        for detection in result["detections"]:
+            box = detection["box"]
+            x, y = box["x"], box["y"]
+            x2, y2 = x + box["width"], y + box["height"]
+            color = colors[detection["label"]]
+            cv2.rectangle(image, (x, y), (x2, y2), color, 3)
+
+            caption = (
+                f'{detection["label"]} '
+                f'{detection["confidence"] * 100:.1f}%'
+            )
+            (text_width, text_height), baseline = cv2.getTextSize(
+                caption, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 2
+            )
+            caption_top = max(0, y - text_height - baseline - 8)
+            cv2.rectangle(
+                image,
+                (x, caption_top),
+                (x + text_width + 10, y),
+                color,
+                cv2.FILLED,
+            )
+            cv2.putText(
+                image,
+                caption,
+                (x + 5, max(text_height, y - baseline - 4)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.55,
+                (255, 255, 255),
+                2,
+                cv2.LINE_AA,
+            )
+
+        success, annotated = cv2.imencode(
+            ".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 90]
+        )
+        if not success:
+            raise RuntimeError("The annotated image could not be encoded.")
+        return "data:image/jpeg;base64," + base64.b64encode(
+            annotated.tobytes()
+        ).decode("ascii")
