@@ -39,6 +39,10 @@ The default classifier is included at `ml/saved_model/mask_classifier.keras`. It
 
 The frontend package manifest includes the project dependencies; npm generates and maintains `frontend/package-lock.json`. The Tailwind/PostCSS configuration is in `frontend/tailwind.config.js` and `frontend/postcss.config.js`. Existing styling remains unchanged until later UI phases adopt Tailwind utilities.
 
+## Deploy to Render
+
+The root `render.yaml` configures a Python API and a static frontend. In Render, create a Blueprint from this repository's `main` branch and review the services before deploying. The API uses the bundled models and the free web-service plan; if it exceeds the plan's memory limits, increase the API service plan in Render. The frontend is configured to call `maskwatch-api.onrender.com`, and the API allows the configured `maskwatch-frontend.onrender.com` origin.
+
 The bundled classifier accepts RGB `160x160` float images normalized to `[0, 1]` and returns probabilities in the order `partial_mask`, `with_mask`, `without_mask`. Two-class custom models may instead return `MASK`, `NO MASK` probabilities for RGB `224x224` crops. If the configured classifier file is missing, `/api/health` reports `model_ready: false`, camera analysis is disabled, and frame analysis returns HTTP 503.
 
 The classifier is sourced from [vxkram/face-mask-detection](https://github.com/vxkram/face-mask-detection) under its MIT license; attribution is in `ml/saved_model/THIRD_PARTY_NOTICES.txt`. The YuNet detector is sourced from [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) under MIT; its license is in `ml/saved_model/YUNET_LICENSE.txt`. The classifier source project reports 97.6% validation accuracy; this result has not been independently evaluated in this application.

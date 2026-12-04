@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: maskwatch-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.13
+      - key: PYTHONPATH
+        value: .
+      - key: MASK_MODEL_PATH
+        value: ml/saved_model/mask_classifier.keras
+      - key: CORS_ORIGINS
+        value: https://maskwatch-frontend.onrender.com
+      - key: LOG_LEVEL
+        value: INFO
+
+  - type: web
+    name: maskwatch-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://maskwatch-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
