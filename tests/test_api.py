@@ -26,21 +26,27 @@ def test_health_and_unconfigured_model_response(monkeypatch):
 
 
 def test_cors_allows_only_this_projects_vercel_deployments():
-    origin = "https://face-mask-detection1-preview-123-geetha-123.vercel.app"
     headers = {
-        "Origin": origin,
         "Access-Control-Request-Method": "GET",
     }
 
     with TestClient(app) as client:
-        allowed = client.options("/api/health", headers=headers)
+        allowed_origins = (
+            "https://face-mask-detection1-ochre.vercel.app",
+            "https://face-mask-detection1-preview-123-geetha-123.vercel.app",
+        )
+        for origin in allowed_origins:
+            allowed = client.options(
+                "/api/health", headers={**headers, "Origin": origin}
+            )
+            assert allowed.status_code == 200
+            assert allowed.headers["access-control-allow-origin"] == origin
+
         denied = client.options(
             "/api/health",
-            headers={**headers, "Origin": "https://another-project.vercel.app"},
+            headers={**headers, "Origin": "https://another-project-preview.vercel.app"},
         )
 
-    assert allowed.status_code == 200
-    assert allowed.headers["access-control-allow-origin"] == origin
     assert denied.status_code == 400
 
 

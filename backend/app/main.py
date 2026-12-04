@@ -36,7 +36,7 @@ app.add_middleware(
     allow_origins=os.getenv(
         "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
     ).split(","),
-    allow_origin_regex=r"^https://face-mask-detection1-[a-z0-9-]+-geetha-123\.vercel\.app$",
+    allow_origin_regex=r"^https://face-mask-detection1-[a-z0-9-]+(?:-geetha-123)?\.vercel\.app$",
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
