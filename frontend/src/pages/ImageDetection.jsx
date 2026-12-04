@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD
+    ? "https://maskwatch-api.onrender.com"
+    : "http://localhost:8000");
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png"]);
 const ACCEPTED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png"]);

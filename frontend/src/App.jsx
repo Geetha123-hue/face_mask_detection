@@ -3,7 +3,11 @@ import axios from "axios";
 import { NavLink, useLocation } from "react-router-dom";
 import ImageDetection from "./pages/ImageDetection.jsx";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD
+    ? "https://maskwatch-api.onrender.com"
+    : "http://localhost:8000");
 const FRAME_INTERVAL_MS = 700;
 const MAX_FRAME_WIDTH = 640;
 const LABEL_PRESENTATION = {

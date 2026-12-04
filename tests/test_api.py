@@ -25,6 +25,25 @@ def test_health_and_unconfigured_model_response(monkeypatch):
     assert "model is not available" in response.json()["detail"]
 
 
+def test_cors_allows_only_this_projects_vercel_deployments():
+    origin = "https://face-mask-detection1-preview-123-geetha-123.vercel.app"
+    headers = {
+        "Origin": origin,
+        "Access-Control-Request-Method": "GET",
+    }
+
+    with TestClient(app) as client:
+        allowed = client.options("/api/health", headers=headers)
+        denied = client.options(
+            "/api/health",
+            headers={**headers, "Origin": "https://another-project.vercel.app"},
+        )
+
+    assert allowed.status_code == 200
+    assert allowed.headers["access-control-allow-origin"] == origin
+    assert denied.status_code == 400
+
+
 def test_image_endpoint_returns_annotated_results_for_supported_formats(monkeypatch):
     monkeypatch.setattr(main, "DetectionService", lambda: _ImageDetectionService())
 

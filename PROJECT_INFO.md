@@ -195,7 +195,7 @@ Copy `.env.example` to `.env` in the project root. Key settings:
 | Setting | Purpose |
 | --- | --- |
 | `MASK_MODEL_PATH` | Classifier path; absolute or relative to the project root |
-| `CORS_ORIGINS` | Comma-separated browser origins permitted by the API |
+| `CORS_ORIGINS` | Comma-separated browser origins permitted by the API; deployment URLs for this project's Vercel app are also permitted |
 | `VITE_API_URL` | API base URL used by the frontend |
 | `LOG_LEVEL` | Backend logging level |
 | `DATABASE_URL` | Placeholder for planned MySQL-backed features |
